@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Triage — Inbox Business Cockpit</title>
+  <style>
+    :root {
+      --bg: #06070a;
+      --panel: #0d1016;
+      --panel-2: #121723;
+      --panel-3: #171d2a;
+      --border: rgba(255,255,255,0.08);
+      --text: #f5f7fb;
+      --muted: #99a1b3;
+      --muted-2: #7d8597;
+      --purple: #8b5cf6;
+      --purple-soft: rgba(139,92,246,0.16);
+      --red: #ff6b6b;
+      --red-soft: rgba(255,107,107,0.12);
+      --orange: #ff9f43;
+      --orange-soft: rgba(255,159,67,0.13);
+      --green: #37d67a;
+      --green-soft: rgba(55,214,122,0.12);
+      --blue: #4ea8ff;
+      --blue-soft: rgba(78,168,255,0.13);
+      --gray-soft: rgba(255,255,255,0.05);
+      --shadow: 0 10px 40px rgba(0,0,0,0.4);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at top, #0b0d14 0%, #06070a 50%, #050609 100%);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body { min-height: 100vh; }
+
+    .app {
+      display: grid;
+      grid-template-columns: 290px 430px 1fr;
+      gap: 16px;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .sidebar, .mail-list, .mail-view {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(12px);
+    }
+
+    .section-title {
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted-2);
+      margin: 22px 20px 10px;
+      font-weight: 700;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      padding: 18px 0 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--purple), #6d28d9);
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(139,92,246,0.35);
+    }
+
+    .brand-name {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #7c3aed, #a78bfa);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 0 12px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 12px;
+      border-radius: 14px;
+      color: #dbe1ed;
+      cursor: pointer;
+      transition: 0.2s ease;
+      border: 1px solid transparent;
+      user-select: none;
+    }
+
+    .nav-item:hover, .nav-item.active {
+      background: rgba(139,92,246,0.12);
+      border-color: rgba(139,92,246,0.22);
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #888;
+      box-shadow: 0 0 14px rgba(255,255,255,0.15);
+      flex-shrink: 0;
+    }
+
+    .count {
+      min-width: 28px;
+      padding: 3px 8px;
+      text-align: center;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .metric-card {
+      margin: 4px 12px 0;
+      border-radius: 18px;
+      padding: 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      border: 1px solid var(--border);
+    }
+
+    .metric-card h4 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .metric {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .metric:last-child { border-bottom: none; }
+    .metric strong { color: var(--text); font-size: 15px; }
+    .metric .good { color: var(--green); }
+    .metric .alert { color: var(--red); }
+    .metric .money { color: #ffd166; }
+
+    .mail-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mail-list-header {
+      padding: 22px 22px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .hero {
+      border-radius: 22px;
+      padding: 18px;
+      background:
+        radial-gradient(circle at top right, rgba(139,92,246,0.25), transparent 35%),
+        linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      border: 1px solid rgba(139,92,246,0.18);
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: -0.04em;
+    }
+
+    .hero-sub {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .hero-stat {
+      border-radius: 16px;
+      padding: 12px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .hero-stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .hero-stat-value {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .searchbar {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      color: var(--text);
+      padding: 14px 16px;
+      border-radius: 14px;
+      outline: none;
+      font-size: 14px;
+    }
+
+    .searchbar::placeholder { color: #7d8597; }
+
+    .smart-focus {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(78,168,255,0.1), rgba(78,168,255,0.05));
+      border: 1px solid rgba(78,168,255,0.2);
+    }
+
+    .smart-focus h3 {
+      margin: 0 0 5px;
+      font-size: 14px;
+      color: #cce4ff;
+    }
+
+    .smart-focus p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      font: inherit;
+      border-radius: 12px;
+      padding: 11px 14px;
+      color: var(--text);
+      background: rgba(255,255,255,0.06);
+      transition: 0.2s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--green), #16a34a);
+      color: #08110c;
+      font-weight: 800;
+    }
+
+    .btn-secondary {
+      background: rgba(139,92,246,0.16);
+      color: #e9ddff;
+      border: 1px solid rgba(139,92,246,0.22);
+    }
+
+    .mail-items {
+      overflow: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: calc(100vh - 320px);
+    }
+
+    .mail-items::-webkit-scrollbar { width: 10px; }
+    .mail-items::-webkit-scrollbar-track {
+      background: rgba(255,255,255,0.03);
+      border-radius: 999px;
+    }
+    .mail-items::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.12);
+      border-radius: 999px;
+    }
+
+    .mail-card {
+      padding: 16px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.02);
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .mail-card:hover {
+      background: rgba(255,255,255,0.04);
+      transform: translateY(-1px);
+    }
+
+    .mail-card.active {
+      background: linear-gradient(180deg, rgba(255,107,107,0.08), rgba(255,255,255,0.03));
+      border-color: rgba(255,107,107,0.25);
+    }
+
+    .mail-card.hidden {
+      display: none;
+    }
+
+    .mail-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .sender-wrap {
+      display: flex;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .sender-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .sender-info { min-width: 0; }
+    .sender-name {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .mail-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 6px;
+    }
+
+    .snippet {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .time {
+      color: var(--muted-2);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .tag {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .tag.purple { background: var(--purple-soft); color: #dbc8ff; border-color: rgba(139,92,246,0.18); }
+    .tag.red { background: var(--red-soft); color: #ffb5b5; border-color: rgba(255,107,107,0.18); }
+    .tag.orange { background: var(--orange-soft); color: #ffd1a1; border-color: rgba(255,159,67,0.18); }
+    .tag.green { background: var(--green-soft); color: #b8ffd5; border-color: rgba(55,214,122,0.18); }
+    .tag.blue { background: var(--blue-soft); color: #cbe7ff; border-color: rgba(78,168,255,0.18); }
+    .tag.gray { background: var(--gray-soft); color: #c4cada; border-color: rgba(255,255,255,0.08); }
+
+    .mail-view {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mail-view-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .headline {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .headline h2 {
+      margin: 0;
+      font-size: 40px;
+      letter-spacing: -0.045em;
+      line-height: 1.05;
+    }
+
+    .fromline {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 15px;
+      flex-wrap: wrap;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .mail-view-body {
+      padding: 22px;
+      display: grid;
+      grid-template-columns: 1.2fr 0.85fr;
+      gap: 18px;
+      overflow: auto;
+    }
+
+    .panel {
+      border-radius: 20px;
+      padding: 18px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      border: 1px solid var(--border);
+    }
+
+    .panel-danger {
+      background: linear-gradient(180deg, rgba(255,107,107,0.12), rgba(255,107,107,0.06));
+      border-color: rgba(255,107,107,0.2);
+    }
+
+    .panel-title {
+      margin: 0 0 14px;
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .deadline-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .deadline-box strong {
+      display: block;
+      font-size: 22px;
+      letter-spacing: -0.03em;
+      margin-bottom: 4px;
+    }
+
+    .analysis-text {
+      font-size: 18px;
+      line-height: 1.6;
+      color: #edf1fa;
+      margin-bottom: 20px;
+    }
+
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .insight {
+      border-radius: 16px;
+      padding: 14px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .insight-label {
+      color: var(--muted-2);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .insight-value {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .insight-value.red { color: #ff9b9b; }
+    .insight-value.green { color: #9df0b8; }
+    .insight-value.blue { color: #a8d5ff; }
+    .insight-value.orange { color: #ffd1a1; }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .mail-content {
+      font-size: 16px;
+      line-height: 1.75;
+      color: #d5dbea;
+    }
+
+    .tasks {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .task-card {
+      border-radius: 18px;
+      padding: 14px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .task-card h4 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; line-height: 1.5; }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 999;
+      background: #111722;
+      color: #eef2ff;
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 14px 16px;
+      border-radius: 14px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+      opacity: 0;
+      transform: translateY(15px);
+      pointer-events: none;
+      transition: 0.25s ease;
+      max-width: 340px;
+      font-size: 14px;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reply-box {
+      margin-top: 14px;
+      display: none;
+    }
+
+    .reply-box.show { display: block; }
+
+    .reply-area {
+      width: 100%;
+      min-height: 160px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      color: var(--text);
+      padding: 14px;
+      resize: vertical;
+      font: inherit;
+      line-height: 1.6;
+      outline: none;
+    }
+
+    .empty-state {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+      display: none;
+    }
+
+    @media (max-width: 1380px) {
+      .app { grid-template-columns: 260px 380px 1fr; }
+      .headline h2 { font-size: 34px; }
+      .mail-view-body { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 1080px) {
+      .app {
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+
+      .sidebar, .mail-list, .mail-view { min-height: auto; }
+      .headline h2 { font-size: 30px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-left">
+          <div class="brand-icon">✦</div>
+          <div>
+            <div class="brand-name">Triage</div>
+            <div class="muted small">Inbox business cockpit</div>
+          </div>
+        </div>
+        <div class="avatar">JD</div>
+      </div>
+
+      <div class="section-title">Vue principale</div>
+      <div class="nav-list">
+        <div class="nav-item active" data-filter="priority">
+          <div class="nav-left">
+            <span class="dot" style="background: var(--red);"></span>
+            <span>À traiter en priorité</span>
+          </div>
+          <span class="count" id="count-priority">0</span>
+        </div>
+        <div class="nav-item" data-filter="all">
+          <div class="nav-left">
+            <span class="dot" style="background: var(--purple);"></span>
+            <span>Tous les mails</span>
+          </div>
+          <span class="count" id="count-all">0</span>
+        </div>
+        <div class="nav-item" data-filter="done">
+          <div class="nav-left">
+            <span class="dot" style="background: var(--green);"></span>
+            <span>Terminés</span>
+          </div>
+          <span class="count" id="count-done">0</span>
+        </div>
+      </div>
+
+      <div class="section-title">Catégories cœur</div>
+      <div class="nav-list">
+        <div class="nav-item" data-filter="urgent">
+          <div class="nav-left">
+            <span class="dot" style="background: var(--red);"></span>
+            <span>Urgent</span>
+          </div>
+          <span class="count" id="count-urgent">0</span>
+        </div>
+        <div class="nav-item" data-filter="clients">
+          <div class="nav-left">
+            <span class="dot" style="background: var(--green);"></span>
+            <span>Clients</span>
+          </div>
+          <span class="count" id="count-clients">0</span>
+        </div>
+        <div class="nav-item" data-filter="money">
+          <div class="nav-left">
+            <span class="dot" style="background: var(--orange);"></span>
+            <span>Argent</span>
+          </div>
+          <span class="count" id="count-money">0</span>
+        </div>
+        <div class="nav-item" data-filter="admin">
+          <div class="nav-left">
+            <span class="dot" style="background: var(--blue);"></span>
+            <span>Administration</span>
+          </div>
+          <span class="count" id="count-admin">0</span>
+        </div>
+        <div class="nav-item" data-filter="team">
+          <div class="nav-left">
+            <span class="dot" style="background: var(--purple);"></span>
+            <span>Équipe</span>
+          </div>
+          <span class="count" id="count-team">0</span>
+        </div>
+        <div class="nav-item" data-filter="low">
+          <div class="nav-left">
+            <span class="dot" style="background: #7b8190;"></span>
+            <span>Faible priorité</span>
+          </div>
+          <span class="count" id="count-low">0</span>
+        </div>
+      </div>
+
+      <div class="section-title">Performance IA</div>
+      <div class="metric-card">
+        <h4>Cette semaine</h4>
+        <div class="metric"><span>Temps économisé</span><strong id="metric-time">6h 24m</strong></div>
+        <div class="metric"><span>Mails visibles</span><strong id="metric-visible">0</strong></div>
+        <div class="metric"><span>Urgences détectées</span><strong class="alert" id="metric-urgent">0</strong></div>
+        <div class="metric"><span>Opportunités</span><strong class="money" id="metric-money">0 €</strong></div>
+        <div class="metric"><span>Précision IA</span><strong class="good">96,4%</strong></div>
+      </div>
+    </aside>
+
+    <section class="mail-list">
+      <div class="mail-list-header">
+        <div class="hero">
+          <div class="hero-top">
+            <div>
+              <h1>Bonjour Antoine</h1>
+              <div class="hero-sub">Votre boîte mail a été transformée en tableau de bord business.</div>
+            </div>
+            <button class="btn btn-secondary" id="exportSummaryBtn">Exporter le récap</button>
+          </div>
+          <div class="hero-grid">
+            <div class="hero-stat">
+              <div class="hero-stat-label">Urgences aujourd’hui</div>
+              <div class="hero-stat-value" id="heroUrgent">0</div>
+            </div>
+            <div class="hero-stat">
+              <div class="hero-stat-label">Réponses clients en attente</div>
+              <div class="hero-stat-value" id="heroClients">0</div>
+            </div>
+            <div class="hero-stat">
+              <div class="hero-stat-label">Deadline administrative</div>
+              <div class="hero-stat-value" id="heroAdmin">0</div>
+            </div>
+            <div class="hero-stat">
+              <div class="hero-stat-label">Opportunités détectées</div>
+              <div class="hero-stat-value" id="heroMoney">0 €</div>
+            </div>
+          </div>
+        </div>
+
+        <input class="searchbar" id="searchInput" type="text" placeholder="Rechercher dans vos mails, factures, contrats, clients..." />
+
+        <div class="smart-focus">
+          <div>
+            <h3>Que dois-je faire maintenant ?</h3>
+            <p id="smartFocusText">L’IA analyse vos priorités du moment.</p>
+          </div>
+          <button class="btn btn-primary" id="showPrioritiesBtn">Voir les 3 priorités</button>
+        </div>
+      </div>
+
+      <div class="mail-items" id="mailItems"></div>
+      <div class="empty-state" id="emptyState">Aucun mail ne correspond à ce filtre.</div>
+    </section>
+
+    <section class="mail-view">
+      <div class="mail-view-header">
+        <div class="headline">
+          <div class="tag-row" id="detailTags" style="margin-top:0;"></div>
+          <h2 id="detailTitle">Sélectionnez un mail</h2>
+          <div class="fromline">
+            <div class="sender-avatar" id="detailAvatar" style="width: 44px; height: 44px;">--</div>
+            <div>
+              <strong style="color: var(--text);" id="detailSender">Aucun mail</strong><br>
+              <span class="muted" id="detailSenderMeta">Choisissez un mail dans la liste</span>
+            </div>
+            <span class="muted" id="detailDate"></span>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button class="btn btn-primary" id="markDoneBtn">Marquer fait</button>
+          <button class="btn btn-secondary" id="generateReplyBtn">Générer une réponse</button>
+          <button class="btn" id="remindLaterBtn">Rappeler plus tard</button>
+        </div>
+      </div>
+
+      <div class="mail-view-body">
+        <div>
+          <div class="panel panel-danger" style="margin-bottom: 18px;">
+            <div class="panel-title">Échéance</div>
+            <div class="deadline-box">
+              <div>
+                <strong id="detailDeadline">Aucune échéance</strong>
+                <div class="muted" id="detailDeadlineText">Sélectionnez un mail pour voir son niveau d’urgence.</div>
+              </div>
+              <span class="tag red" id="detailUrgencyBadge">Info</span>
+            </div>
+          </div>
+
+          <div class="panel" style="margin-bottom: 18px;">
+            <div class="panel-title">Analyse IA</div>
+            <div class="analysis-text" id="detailAnalysis">
+              Sélectionnez un mail pour afficher l’analyse intelligente.
+            </div>
+
+            <div class="analysis-grid">
+              <div class="insight">
+                <div class="insight-label">Action recommandée</div>
+                <div class="insight-value green" id="detailAction">—</div>
+              </div>
+              <div class="insight">
+                <div class="insight-label">Valeur business</div>
+                <div class="insight-value orange" id="detailValue">—</div>
+              </div>
+              <div class="insight">
+                <div class="insight-label">Catégorie</div>
+                <div class="insight-value blue" id="detailCategory">—</div>
+              </div>
+              <div class="insight">
+                <div class="insight-label">Risque</div>
+                <div class="insight-value red" id="detailRisk">—</div>
+              </div>
+            </div>
+
+            <div class="actions-row">
+              <button class="btn btn-primary" id="approveBtn">Approuver</button>
+              <button class="btn btn-secondary" id="draftBtn">Répondre avec brouillon IA</button>
+              <button class="btn" id="askInfoBtn">Demander plus d’infos</button>
+            </div>
+
+            <div class="reply-box" id="replyBox">
+              <div class="panel-title" style="margin-top:18px;">Brouillon de réponse</div>
+              <textarea class="reply-area" id="replyArea"></textarea>
+              <div class="actions-row" style="margin-top:10px;">
+                <button class="btn btn-primary" id="sendDraftBtn">Envoyer le brouillon</button>
+                <button class="btn" id="closeDraftBtn">Fermer</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title">Mail original</div>
+            <div class="mail-content" id="detailBody">
+              Aucun contenu sélectionné.
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel" style="margin-bottom: 18px;">
+            <div class="panel-title">Que dois-je faire maintenant ?</div>
+            <div class="tasks" id="priorityTasks"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title">Récap business</div>
+            <div class="metric"><span>Clients à ne pas faire attendre</span><strong id="recapClients">0</strong></div>
+            <div class="metric"><span>Montant total en jeu</span><strong class="money" id="recapMoney">0 €</strong></div>
+            <div class="metric"><span>Risque administratif</span><strong class="alert" id="recapRisk">Faible</strong></div>
+            <div class="metric"><span>Mails déjà neutralisés</span><strong id="recapDone">0</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const mails = [
+      {
+        id: 1,
+        sender: "Alexandre Roy",
+        senderMeta: "a.roy@votre-entreprise.fr · Commercial",
+        initials: "AR",
+        avatar: "linear-gradient(135deg, #3b82f6, #2563eb)",
+        title: "ACME veut signer aujourd’hui — remise 8% ?",
+        snippet: "Salut Jean, ACME veut signer aujourd’hui mais demande 8% de remise. Deal à 45 000 €. Dis-moi si je peux valider avant 18h.",
+        body: "Salut Jean,<br><br>ACME veut signer aujourd’hui mais demande 8% de remise pour débloquer la décision avant 18h. Le deal est à <strong>45 000 €</strong>. D’après mes calculs, la marge reste correcte même avec l’ajustement.<br><br>Donne-moi ton feu vert rapidement et je finalise dans la foulée.<br><br>Alexandre",
+        time: "15:42",
+        date: "19 avril 2026 · 15:42",
+        deadline: "Aujourd’hui avant 18:00",
+        deadlineText: "Risque : signature retardée si aucune décision n’est prise.",
+        urgencyLabel: "Critique",
+        urgency: "urgent",
+        category: "team",
+        value: 45000,
+        risk: "Perte de momentum",
+        action: "Valider aujourd’hui",
+        analysis: "Alexandre demande un feu vert rapide. ACME est prêt à signer aujourd’hui, mais demande une remise de 8%. La marge reste acceptable et le deal représente une opportunité commerciale importante à court terme.",
+        tags: [
+          { label: "Équipe", color: "purple" },
+          { label: "Urgent aujourd’hui", color: "red" },
+          { label: "Client", color: "green" },
+          { label: "45 000 €", color: "orange" }
+        ],
+        reply: "Bonjour Alexandre,\n\nTu peux valider la remise de 8% pour finaliser aujourd’hui.\nMerci de me confirmer dès que c’est signé.\n\nBien à toi,",
+        done: false,
+        reminder: false,
+        priority: true,
+        isClient: true,
+        isAdmin: false
+      },
+      {
+        id: 2,
+        sender: "EDF Pro",
+        senderMeta: "facturation@edfpro.fr · Fournisseur énergie",
+        initials: "ED",
+        avatar: "linear-gradient(135deg, #ef4444, #b91c1c)",
+        title: "Facture avril disponible — échéance 19 avril",
+        snippet: "Votre nouvelle facture d’électricité est disponible. Montant TTC : 3 200 €. Paiement attendu avant dimanche pour éviter les pénalités.",
+        body: "Bonjour,<br><br>Votre nouvelle facture d’électricité est disponible. Montant TTC : <strong>3 200 €</strong>.<br><br>Merci de procéder au paiement avant le 19 avril afin d’éviter tout retard ou pénalité.<br><br>Cordialement,<br>EDF Pro",
+        time: "07:54",
+        date: "19 avril 2026 · 07:54",
+        deadline: "Échéance le 19 avril",
+        deadlineText: "Paiement à effectuer rapidement.",
+        urgencyLabel: "Important",
+        urgency: "urgent",
+        category: "money",
+        value: 3200,
+        risk: "Pénalités de retard",
+        action: "Payer la facture",
+        analysis: "Facture fournisseur importante. Aucun enjeu commercial direct, mais un retard peut créer des frais supplémentaires et perturber les services.",
+        tags: [
+          { label: "Argent", color: "orange" },
+          { label: "Facture", color: "gray" },
+          { label: "3 200 €", color: "red" }
+        ],
+        reply: "Bonjour,\n\nNous avons bien reçu votre facture et la prenons en charge aujourd’hui.\n\nCordialement,",
+        done: false,
+        reminder: false,
+        priority: true,
+        isClient: false,
+        isAdmin: false
+      },
+      {
+        id: 3,
+        sender: "URSSAF Île-de-France",
+        senderMeta: "notification@urssaf.fr · Administration",
+        initials: "UR",
+        avatar: "linear-gradient(135deg, #06b6d4, #0284c7)",
+        title: "Rappel : cotisations à déclarer avant le 25 avril",
+        snippet: "Votre déclaration mensuelle doit être effectuée avant le 25 avril. Merci de vérifier vos éléments sociaux dans les délais impartis.",
+        body: "Bonjour,<br><br>Votre déclaration mensuelle doit être effectuée avant le <strong>25 avril</strong>.<br><br>Merci de vérifier vos éléments sociaux dans les délais impartis afin d’éviter toute anomalie déclarative.<br><br>URSSAF",
+        time: "08:15",
+        date: "19 avril 2026 · 08:15",
+        deadline: "Avant le 25 avril",
+        deadlineText: "Message administratif important lié à vos obligations sociales.",
+        urgencyLabel: "Important",
+        urgency: "admin",
+        category: "admin",
+        value: 0,
+        risk: "Risque déclaratif",
+        action: "Vérifier et déclarer",
+        analysis: "Mail administratif à ne pas ignorer. Il ne génère pas de revenu, mais il est sensible car il concerne des obligations sociales obligatoires.",
+        tags: [
+          { label: "Administration", color: "blue" },
+          { label: "Important", color: "orange" },
+          { label: "25 avr.", color: "gray" }
+        ],
+        reply: "Bonjour,\n\nNous avons bien pris en compte votre rappel et allons vérifier nos éléments dans les délais.\n\nCordialement,",
+        done: false,
+        reminder: false,
+        priority: true,
+        isClient: false,
+        isAdmin: true
+      },
+      {
+        id: 4,
+        sender: "Client Lebrun",
+        senderMeta: "contact@lebrun.fr · Client",
+        initials: "CL",
+        avatar: "linear-gradient(135deg, #22c55e, #15803d)",
+        title: "Pouvez-vous m’envoyer le devis final aujourd’hui ?",
+        snippet: "Bonjour, nous avons besoin du devis finalisé avant ce soir afin de le présenter à la direction demain matin. Merci pour votre retour rapide.",
+        body: "Bonjour,<br><br>Nous avons besoin du devis finalisé avant ce soir afin de le présenter à la direction demain matin.<br><br>Merci pour votre retour rapide.<br><br>Bien cordialement,<br>Client Lebrun",
+        time: "14:28",
+        date: "19 avril 2026 · 14:28",
+        deadline: "Aujourd’hui avant ce soir",
+        deadlineText: "Le client attend un devis finalisé.",
+        urgencyLabel: "Urgent",
+        urgency: "urgent",
+        category: "clients",
+        value: 12000,
+        risk: "Perte d’opportunité",
+        action: "Envoyer le devis",
+        analysis: "Client chaud avec un besoin immédiat. Réponse rapide fortement recommandée pour maximiser les chances de conversion.",
+        tags: [
+          { label: "Clients", color: "green" },
+          { label: "Urgent", color: "red" },
+          { label: "12 000 €", color: "orange" }
+        ],
+        reply: "Bonjour,\n\nJe vous envoie le devis finalisé dans les prochaines minutes.\nMerci pour votre message.\n\nBien cordialement,",
+        done: false,
+        reminder: false,
+        priority: true,
+        isClient: true,
+        isAdmin: false
+      },
+      {
+        id: 5,
+        sender: "Pauline RH",
+        senderMeta: "pauline@votre-entreprise.fr · RH",
+        initials: "PA",
+        avatar: "linear-gradient(135deg, #8b5cf6, #6d28d9)",
+        title: "Absence demain matin + demande congé vendredi",
+        snippet: "Bonjour, je serai absente demain matin pour rendez-vous médical. Je souhaite aussi poser vendredi après-midi en congé si possible.",
+        body: "Bonjour,<br><br>Je serai absente demain matin pour un rendez-vous médical.<br><br>Je souhaite également poser vendredi après-midi en congé si cela est possible.<br><br>Merci,<br>Pauline",
+        time: "16:10",
+        date: "19 avril 2026 · 16:10",
+        deadline: "À valider cette semaine",
+        deadlineText: "Décision RH à confirmer.",
+        urgencyLabel: "À valider",
+        urgency: "normal",
+        category: "team",
+        value: 0,
+        risk: "Désorganisation planning",
+        action: "Confirmer ou refuser",
+        analysis: "Demande RH interne. Pas critique financièrement, mais mérite une validation rapide pour sécuriser le planning d’équipe.",
+        tags: [
+          { label: "Équipe", color: "purple" },
+          { label: "À valider", color: "orange" }
+        ],
+        reply: "Bonjour Pauline,\n\nBien reçu. Je te confirme rapidement pour vendredi après-midi.\n\nMerci,",
+        done: false,
+        reminder: false,
+        priority: false,
+        isClient: false,
+        isAdmin: false
+      },
+      {
+        id: 6,
+        sender: "Banque Pro",
+        senderMeta: "support@banquepro.fr · Banque",
+        initials: "BN",
+        avatar: "linear-gradient(135deg, #f97316, #c2410c)",
+        title: "Paiement refusé sur prélèvement carte corporate",
+        snippet: "Nous vous informons que le prélèvement de 890 € a été rejeté. Merci de régulariser sous 48h pour éviter la suspension du service.",
+        body: "Bonjour,<br><br>Nous vous informons que le prélèvement de <strong>890 €</strong> a été rejeté.<br><br>Merci de régulariser sous 48h afin d’éviter toute suspension du service.<br><br>Banque Pro",
+        time: "13:05",
+        date: "19 avril 2026 · 13:05",
+        deadline: "Sous 48 heures",
+        deadlineText: "Régularisation bancaire nécessaire.",
+        urgencyLabel: "Critique",
+        urgency: "urgent",
+        category: "money",
+        value: 890,
+        risk: "Blocage service",
+        action: "Régulariser",
+        analysis: "Alerte financière immédiate. Il faut vérifier le compte et régulariser rapidement pour éviter une coupure ou un incident bancaire.",
+        tags: [
+          { label: "Argent", color: "orange" },
+          { label: "Critique", color: "red" },
+          { label: "48h", color: "gray" }
+        ],
+        reply: "Bonjour,\n\nNous vérifions la situation immédiatement et procédons à la régularisation.\n\nCordialement,",
+        done: false,
+        reminder: false,
+        priority: true,
+        isClient: false,
+        isAdmin: false
+      },
+      {
+        id: 7,
+        sender: "Greffe du Tribunal",
+        senderMeta: "greffe@tribunal.fr · Administration",
+        initials: "GF",
+        avatar: "linear-gradient(135deg, #06b6d4, #0ea5e9)",
+        title: "Rappel dépôt comptes annuels avant le 30 avril",
+        snippet: "Votre société doit déposer ses comptes annuels avant la date limite. Des pénalités peuvent s’appliquer en cas de retard.",
+        body: "Bonjour,<br><br>Votre société doit déposer ses comptes annuels avant le <strong>30 avril</strong>.<br><br>Des pénalités peuvent s’appliquer en cas de retard.<br><br>Greffe du Tribunal",
+        time: "11:47",
+        date: "19 avril 2026 · 11:47",
+        deadline: "Avant le 30 avril",
+        deadlineText: "Formalité légale à anticiper.",
+        urgencyLabel: "Important",
+        urgency: "admin",
+        category: "admin",
+        value: 0,
+        risk: "Pénalités légales",
+        action: "Préparer le dépôt",
+        analysis: "Message administratif classique mais important. À traiter avec le comptable ou l’équipe finance avant la date limite.",
+        tags: [
+          { label: "Administration", color: "blue" },
+          { label: "Important", color: "orange" }
+        ],
+        reply: "Bonjour,\n\nNous avons bien pris note de ce rappel et préparons les éléments nécessaires.\n\nCordialement,",
+        done: false,
+        reminder: false,
+        priority: false,
+        isClient: false,
+        isAdmin: true
+      },
+      {
+        id: 8,
+        sender: "Sophie Martin",
+        senderMeta: "s.martin@client.fr · Cliente",
+        initials: "SM",
+        avatar: "linear-gradient(135deg, #10b981, #059669)",
+        title: "URGENT — Problème qualité lot #A-4721, réponse avant 18h",
+        snippet: "Bonjour, nous avons détecté des défauts sur le lot livré. Nous attendons votre retour aujourd’hui pour éviter le blocage de la commande suivante.",
+        body: "Bonjour,<br><br>Nous avons détecté des défauts sur le lot livré.<br><br>Nous attendons votre retour aujourd’hui pour éviter le blocage de la commande suivante.<br><br>Merci,<br>Sophie Martin",
+        time: "09:42",
+        date: "19 avril 2026 · 09:42",
+        deadline: "Aujourd’hui avant 18:00",
+        deadlineText: "Risque de blocage client.",
+        urgencyLabel: "Critique",
+        urgency: "urgent",
+        category: "clients",
+        value: 0,
+        risk: "Tension client",
+        action: "Répondre aujourd’hui",
+        analysis: "Client en alerte. Même sans valeur directe affichée, le risque relationnel est élevé. Priorité forte.",
+        tags: [
+          { label: "Clients", color: "green" },
+          { label: "Critique", color: "red" },
+          { label: "Échéance 18:00", color: "gray" }
+        ],
+        reply: "Bonjour Sophie,\n\nNous prenons le sujet en charge immédiatement et revenons vers vous aujourd’hui avec une solution.\n\nBien cordialement,",
+        done: false,
+        reminder: false,
+        priority: true,
+        isClient: true,
+        isAdmin: false
+      },
+      {
+        id: 9,
+        sender: "Cabinet Durand",
+        senderMeta: "contact@cabinetdurand.fr · Juridique",
+        initials: "CD",
+        avatar: "linear-gradient(135deg, #f59e0b, #d97706)",
+        title: "Contrat ACME — version finale à signer",
+        snippet: "Veuillez trouver ci-joint la version finale du contrat de prestation. Merci de nous confirmer la validation avant impression.",
+        body: "Bonjour,<br><br>Veuillez trouver ci-joint la version finale du contrat de prestation ACME.<br><br>Merci de nous confirmer la validation avant impression.<br><br>Cabinet Durand",
+        time: "15:07",
+        date: "19 avril 2026 · 15:07",
+        deadline: "Dans 3 jours",
+        deadlineText: "Contrat prêt à être signé.",
+        urgencyLabel: "Important",
+        urgency: "normal",
+        category: "money",
+        value: 45000,
+        risk: "Retard contractuel",
+        action: "Valider le contrat",
+        analysis: "Document contractuel final. Intérêt commercial élevé car lié au deal ACME.",
+        tags: [
+          { label: "Argent", color: "orange" },
+          { label: "Contrat", color: "blue" },
+          { label: "Dans 3 jours", color: "gray" }
+        ],
+        reply: "Bonjour,\n\nMerci, nous relisons la version finale et revenons vers vous rapidement pour validation.\n\nCordialement,",
+        done: false,
+        reminder: false,
+        priority: false,
+        isClient: false,
+        isAdmin: false
+      },
+      {
+        id: 10,
+        sender: "Fournisseur Lemaire",
+        senderMeta: "logistique@lemaire.fr · Fournisseur",
+        initials: "FL",
+        avatar: "linear-gradient(135deg, #14b8a6, #0f766e)",
+        title: "Retard livraison farine — arrivée reportée à demain",
+        snippet: "Suite à un problème logistique, la livraison prévue ce jour est décalée à demain matin. Nous vous prions de nous excuser pour la gêne occasionnée.",
+        body: "Bonjour,<br><br>Suite à un problème logistique, la livraison prévue aujourd’hui est décalée à demain matin.<br><br>Nous vous prions de nous excuser pour la gêne occasionnée.<br><br>Fournisseur Lemaire",
+        time: "10:34",
+        date: "19 avril 2026 · 10:34",
+        deadline: "Demain matin",
+        deadlineText: "Vérifier l’impact opérationnel.",
+        urgencyLabel: "Important",
+        urgency: "normal",
+        category: "money",
+        value: 0,
+        risk: "Rupture d’approvisionnement",
+        action: "Adapter le planning",
+        analysis: "Retard fournisseur pouvant impacter l’activité. Pas critique financièrement, mais opérationnellement sensible.",
+        tags: [
+          { label: "Fournisseur", color: "orange" },
+          { label: "Important", color: "orange" }
+        ],
+        reply: "Bonjour,\n\nMerci pour l’information. Nous ajustons notre organisation en conséquence.\n\nCordialement,",
+        done: false,
+        reminder: false,
+        priority: false,
+        isClient: false,
+        isAdmin: false
+      },
+      {
+        id: 11,
+        sender: "Lucie Compta",
+        senderMeta: "lucie@cabinetcompta.fr · Comptabilité",
+        initials: "LC",
+        avatar: "linear-gradient(135deg, #a855f7, #7e22ce)",
+        title: "Il manque les justificatifs CB du mois de mars",
+        snippet: "Bonjour, il me manque encore 4 justificatifs de paiement carte bancaire pour clôturer correctement le mois de mars.",
+        body: "Bonjour,<br><br>Il me manque encore <strong>4 justificatifs CB</strong> pour clôturer correctement le mois de mars.<br><br>Merci de me les envoyer dès que possible.<br><br>Lucie",
+        time: "12:21",
+        date: "19 avril 2026 · 12:21",
+        deadline: "Cette semaine",
+        deadlineText: "Pièces comptables à transmettre.",
+        urgencyLabel: "À traiter",
+        urgency: "normal",
+        category: "money",
+        value: 0,
+        risk: "Clôture retardée",
+        action: "Envoyer les justificatifs",
+        analysis: "Mail comptable de suivi. Nécessite action mais pas d’urgence immédiate.",
+        tags: [
+          { label: "Argent", color: "orange" },
+          { label: "Comptabilité", color: "blue" }
+        ],
+        reply: "Bonjour Lucie,\n\nJe te transmets les justificatifs manquants rapidement.\n\nMerci,",
+        done: false,
+        reminder: false,
+        priority: false,
+        isClient: false,
+        isAdmin: false
+      },
+      {
+        id: 12,
+        sender: "Prospect Rive Gauche",
+        senderMeta: "contact@rivegauche.fr · Prospect",
+        initials: "PR",
+        avatar: "linear-gradient(135deg, #84cc16, #4d7c0f)",
+        title: "Demande de rendez-vous pour une prestation sur 6 mois",
+        snippet: "Bonjour, nous souhaitons échanger avec vous concernant une mission potentielle à partir de juin. Êtes-vous disponible cette semaine ?",
+        body: "Bonjour,<br><br>Nous souhaitons échanger avec vous concernant une mission potentielle à partir de juin pour une durée de 6 mois.<br><br>Êtes-vous disponible cette semaine ?<br><br>Bien cordialement,<br>Prospect Rive Gauche",
+        time: "17:03",
+        date: "19 avril 2026 · 17:03",
+        deadline: "Cette semaine",
+        deadlineText: "Opportunité commerciale à qualifier.",
+        urgencyLabel: "Opportunité",
+        urgency: "normal",
+        category: "clients",
+        value: 25000,
+        risk: "Perte de lead",
+        action: "Proposer un rendez-vous",
+        analysis: "Prospect prometteur avec valeur potentielle significative. À recontacter rapidement.",
+        tags: [
+          { label: "Clients", color: "green" },
+          { label: "Prospect", color: "blue" },
+          { label: "25 000 €", color: "orange" }
+        ],
+        reply: "Bonjour,\n\nMerci pour votre message. Je suis disponible cette semaine pour un échange.\nPouvez-vous me proposer deux créneaux ?\n\nBien cordialement,",
+        done: false,
+        reminder: false,
+        priority: false,
+        isClient: true,
+        isAdmin: false
+      },
+      {
+        id: 13,
+        sender: "Newsletter SaaS Weekly",
+        senderMeta: "news@saasweekly.com · Newsletter",
+        initials: "NW",
+        avatar: "linear-gradient(135deg, #64748b, #334155)",
+        title: "Top 25 outils IA à tester cette semaine",
+        snippet: "Découvrez notre sélection des meilleurs outils IA pour booster la productivité de votre entreprise.",
+        body: "Bonjour,<br><br>Découvrez notre sélection des meilleurs outils IA pour booster la productivité de votre entreprise.<br><br>Newsletter SaaS Weekly",
+        time: "10:12",
+        date: "19 avril 2026 · 10:12",
+        deadline: "Aucune échéance",
+        deadlineText: "Mail informatif à faible priorité.",
+        urgencyLabel: "Faible priorité",
+        urgency: "low",
+        category: "low",
+        value: 0,
+        risk: "Aucun",
+        action: "Ignorer ou lire plus tard",
+        analysis: "Contenu intéressant mais sans impact direct immédiat. À faible priorité.",
+        tags: [
+          { label: "Faible priorité", color: "gray" }
+        ],
+        reply: "Merci pour votre newsletter.",
+        done: false,
+        reminder: false,
+        priority: false,
+        isClient: false,
+        isAdmin: false
+      },
+      {
+        id: 14,
+        sender: "Assurance Pro",
+        senderMeta: "contact@assurancepro.fr · Assurance",
+        initials: "AS",
+        avatar: "linear-gradient(135deg, #0ea5e9, #1d4ed8)",
+        title: "Votre contrat flotte véhicule expire dans 8 jours",
+        snippet: "Nous vous rappelons que votre contrat d’assurance flotte arrive à échéance le 27 avril. Merci de nous transmettre votre accord de renouvellement.",
+        body: "Bonjour,<br><br>Nous vous rappelons que votre contrat d’assurance flotte arrive à échéance le 27 avril.<br><br>Merci de nous transmettre votre accord de renouvellement.<br><br>Assurance Pro",
+        time: "09:03",
+        date: "19 avril 2026 · 09:03",
+        deadline: "Dans 8 jours",
+        deadlineText: "Renouvellement à confirmer.",
+        urgencyLabel: "Renouvellement",
+        urgency: "admin",
+        category: "admin",
+        value: 0,
+        risk: "Risque de couverture",
+        action: "Vérifier et renouveler",
+        analysis: "Mail administratif important. Il faut le traiter avant l’échéance pour éviter une période sans couverture.",
+        tags: [
+          { label: "Administration", color: "blue" },
+          { label: "Renouvellement", color: "orange" }
+        ],
+        reply: "Bonjour,\n\nNous revenons vers vous rapidement concernant le renouvellement.\n\nCordialement,",
+        done: false,
+        reminder: false,
+        priority: false,
+        isClient: false,
+        isAdmin: true
+      },
+      {
+        id: 15,
+        sender: "Imprimerie Nova",
+        senderMeta: "compta@imprimerienova.fr · Fournisseur",
+        initials: "IM",
+        avatar: "linear-gradient(135deg, #dc2626, #7f1d1d)",
+        title: "Relance facture impayée #F-2048",
+        snippet: "Sauf erreur de notre part, la facture #F-2048 d’un montant de 1 480 € n’a pas encore été réglée. Merci de procéder au paiement rapidement.",
+        body: "Bonjour,<br><br>Sauf erreur de notre part, la facture <strong>#F-2048</strong> d’un montant de <strong>1 480 €</strong> n’a pas encore été réglée.<br><br>Merci de procéder au paiement rapidement.<br><br>Imprimerie Nova",
+        time: "08:49",
+        date: "19 avril 2026 · 08:49",
+        deadline: "Le plus tôt possible",
+        deadlineText: "Relance fournisseur à traiter.",
+        urgencyLabel: "Relance",
+        urgency: "urgent",
+        category: "money",
+        value: 1480,
+        risk: "Relation fournisseur",
+        action: "Vérifier et payer",
+        analysis: "Relance de paiement fournisseur. Peut nuire à la relation commerciale si ignorée.",
+        tags: [
+          { label: "Argent", color: "orange" },
+          { label: "Relance", color: "red" },
+          { label: "1 480 €", color: "gray" }
+        ],
+        reply: "Bonjour,\n\nNous vérifions immédiatement la situation et revenons vers vous dans la journée.\n\nCordialement,",
+        done: false,
+        reminder: false,
+        priority: true,
+        isClient: false,
+        isAdmin: false
+      },
+      {
+        id: 16,
+        sender: "Julie Team",
+        senderMeta: "julie@votre-entreprise.fr · Équipe",
+        initials: "JT",
+        avatar: "linear-gradient(135deg, #6366f1, #4338ca)",
+        title: "Compte-rendu réunion commerciale + prochaines actions",
+        snippet: "Bonjour, voici le récapitulatif de la réunion de ce matin avec les points à traiter avant jeudi : relances, devis, et validation budget.",
+        body: "Bonjour,<br><br>Voici le récapitulatif de la réunion de ce matin avec les points à traiter avant jeudi : relances, devis, et validation budget.<br><br>Julie",
+        time: "11:18",
+        date: "19 avril 2026 · 11:18",
+        deadline: "Avant jeudi",
+        deadlineText: "Résumé d’équipe utile pour suivi.",
+        urgencyLabel: "Récap",
+        urgency: "normal",
+        category: "team",
+        value: 0,
+        risk: "Suivi oublié",
+        action: "Lire et répartir",
+        analysis: "Mail de coordination interne. Important pour l’alignement d’équipe mais non critique.",
+        tags: [
+          { label: "Équipe", color: "purple" },
+          { label: "Récap", color: "blue" }
+        ],
+        reply: "Bonjour Julie,\n\nMerci pour le récap. Je regarde cela et reviens vers toi si besoin.\n\nBien à toi,",
+        done: false,
+        reminder: false,
+        priority: false,
+        isClient: false,
+        isAdmin: false
+      },
+      {
+        id: 17,
+        sender: "Service Client Vela",
+        senderMeta: "support@vela.fr · Client",
+        initials: "SV",
+        avatar: "linear-gradient(135deg, #16a34a, #166534)",
+        title: "Client mécontent — demande de remboursement partiel",
+        snippet: "Bonjour, le client Vela conteste la dernière prestation et demande un geste commercial. Merci de traiter le dossier aujourd’hui si possible.",
+        body: "Bonjour,<br><br>Le client Vela conteste la dernière prestation et demande un geste commercial.<br><br>Merci de traiter le dossier aujourd’hui si possible.<br><br>Service Client Vela",
+        time: "13:52",
+        date: "19 avril 2026 · 13:52",
+        deadline: "Aujourd’hui si possible",
+        deadlineText: "Sujet SAV sensible.",
+        urgencyLabel: "SAV critique",
+        urgency: "urgent",
+        category: "clients",
+        value: 0,
+        risk: "Insatisfaction client",
+        action: "Répondre et rassurer",
+        analysis: "Dossier client sensible. Une réponse rapide limite l’escalade et protège la relation.",
+        tags: [
+          { label: "Clients", color: "green" },
+          { label: "SAV critique", color: "red" }
+        ],
+        reply: "Bonjour,\n\nNous avons bien pris en compte votre retour et traitons votre demande rapidement.\n\nBien cordialement,",
+        done: false,
+        reminder: false,
+        priority: true,
+        isClient: true,
+        isAdmin: false
+      }
+    ];
+
+    let currentFilter = "priority";
+    let currentSearch = "";
+    let selectedMailId = 1;
+
+    const mailItems = document.getElementById("mailItems");
+    const emptyState = document.getElementById("emptyState");
+    const searchInput = document.getElementById("searchInput");
+    const toast = document.getElementById("toast");
+
+    function euro(value) {
+      return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(value || 0);
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2200);
+    }
+
+    function getVisibleMails() {
+      return mails.filter(mail => {
+        if (currentFilter === "all") {
+          // no-op
+        } else if (currentFilter === "priority" && !mail.priority) {
+          return false;
+        } else if (currentFilter === "done" && !mail.done) {
+          return false;
+        } else if (["urgent", "clients", "money", "admin", "team", "low"].includes(currentFilter)) {
+          if (currentFilter === "urgent" && mail.urgency !== "urgent") return false;
+          if (currentFilter !== "urgent" && mail.category !== currentFilter) return false;
+        }
+
+        const haystack = (
+          mail.sender + " " +
+          mail.title + " " +
+          mail.snippet + " " +
+          mail.body + " " +
+          mail.category
+        ).toLowerCase();
+
+        return haystack.includes(currentSearch.toLowerCase());
+      });
+    }
+
+    function tagHtml(tag) {
+      return `<span class="tag ${tag.color}">${tag.label}</span>`;
+    }
+
+    function renderMailList() {
+      const visibleMails = getVisibleMails();
+
+      mailItems.innerHTML = visibleMails.map(mail => `
+        <article class="mail-card ${mail.id === selectedMailId ? "active" : ""}" data-id="${mail.id}">
+          <div class="mail-top">
+            <div class="sender-wrap">
+              <div class="sender-avatar" style="background:${mail.avatar};">${mail.initials}</div>
+              <div class="sender-info">
+                <div class="sender-name">${mail.sender}</div>
+                <div class="mail-title">${mail.title}${mail.done ? " ✓" : ""}</div>
+                <div class="snippet">${mail.snippet}</div>
+              </div>
+            </div>
+            <div class="time">${mail.time}</div>
+          </div>
+          <div class="tag-row">
+            ${mail.tags.map(tagHtml).join("")}
+            ${mail.reminder ? `<span class="tag blue">Rappel activé</span>` : ""}
+            ${mail.done ? `<span class="tag green">Traité</span>` : ""}
+          </div>
+        </article>
+      `).join("");
+
+      emptyState.style.display = visibleMails.length ? "none" : "block";
+
+      document.querySelectorAll(".mail-card").forEach(card => {
+        card.addEventListener("click", () => {
+          selectedMailId = Number(card.dataset.id);
+          renderMailList();
+          renderDetail();
+        });
+      });
+    }
+
+    function renderDetail() {
+      const mail = mails.find(m => m.id === selectedMailId) || mails[0];
+      if (!mail) return;
+
+      document.getElementById("detailTags").innerHTML = mail.tags.map(tagHtml).join("") + (mail.done ? `<span class="tag green">Traité</span>` : "") + (mail.reminder ? `<span class="tag blue">Rappel activé</span>` : "");
+      document.getElementById("detailTitle").textContent = mail.title;
+      document.getElementById("detailAvatar").textContent = mail.initials;
+      document.getElementById("detailAvatar").style.background = mail.avatar;
+      document.getElementById("detailSender").textContent = mail.sender;
+      document.getElementById("detailSenderMeta").textContent = mail.senderMeta;
+      document.getElementById("detailDate").textContent = mail.date;
+      document.getElementById("detailDeadline").textContent = mail.deadline;
+      document.getElementById("detailDeadlineText").textContent = mail.deadlineText;
+      document.getElementById("detailUrgencyBadge").textContent = mail.urgencyLabel;
+      document.getElementById("detailAnalysis").textContent = mail.analysis;
+      document.getElementById("detailAction").textContent = mail.action;
+      document.getElementById("detailValue").textContent = mail.value ? euro(mail.value) : "—";
+      document.getElementById("detailCategory").textContent = labelCategory(mail.category);
+      document.getElementById("detailRisk").textContent = mail.risk;
+      document.getElementById("detailBody").innerHTML = mail.body;
+      document.getElementById("replyArea").value = mail.reply;
+
+      const urgencyBadge = document.getElementById("detailUrgencyBadge");
+      urgencyBadge.className = "tag " + (
+        mail.urgency === "urgent" ? "red" :
+        mail.urgency === "admin" ? "blue" :
+        mail.urgency === "low" ? "gray" :
+        "orange"
+      );
+
+      document.getElementById("markDoneBtn").textContent = mail.done ? "Retirer de terminé" : "Marquer fait";
+      document.getElementById("replyBox").classList.remove("show");
+    }
+
+    function labelCategory(category) {
+      switch (category) {
+        case "clients": return "Clients";
+        case "money": return "Argent";
+        case "admin": return "Administration";
+        case "team": return "Équipe";
+        case "low": return "Faible priorité";
+        default: return category;
+      }
+    }
+
+    function updateStats() {
+      const allMails = mails.length;
+      const doneMails = mails.filter(m => m.done).length;
+      const priorityMails = mails.filter(m => m.priority && !m.done).length;
+      const urgentMails = mails.filter(m => m.urgency === "urgent" && !m.done).length;
+      const clientMails = mails.filter(m => m.category === "clients" && !m.done).length;
+      const moneyMails = mails.filter(m => m.category === "money" && !m.done).length;
+      const adminMails = mails.filter(m => m.category === "admin" && !m.done).length;
+      const teamMails = mails.filter(m => m.category === "team" && !m.done).length;
+      const lowMails = mails.filter(m => m.category === "low" && !m.done).length;
+      const visible = getVisibleMails().length;
+      const visibleUrgent = getVisibleMails().filter(m => m.urgency === "urgent").length;
+      const money = mails.filter(m => !m.done).reduce((sum, m) => sum + (m.value || 0), 0);
+      const clientWaiting = mails.filter(m => m.isClient && !m.done).length;
+
+      document.getElementById("count-priority").textContent = priorityMails;
+      document.getElementById("count-all").textContent = allMails;
+      document.getElementById("count-done").textContent = doneMails;
+      document.getElementById("count-urgent").textContent = urgentMails;
+      document.getElementById("count-clients").textContent = clientMails;
+      document.getElementById("count-money").textContent = moneyMails;
+      document.getElementById("count-admin").textContent = adminMails;
+      document.getElementById("count-team").textContent = teamMails;
+      document.getElementById("count-low").textContent = lowMails;
+
+      document.getElementById("metric-visible").textContent = visible;
+      document.getElementById("metric-urgent").textContent = visibleUrgent;
+      document.getElementById("metric-money").textContent = euro(money);
+
+      document.getElementById("heroUrgent").textContent = urgentMails;
+      document.getElementById("heroClients").textContent = clientWaiting;
+      document.getElementById("heroAdmin").textContent = adminMails;
+      document.getElementById("heroMoney").textContent = euro(money);
+
+      document.getElementById("recapClients").textContent = clientWaiting;
+      document.getElementById("recapMoney").textContent = euro(money);
+      document.getElementById("recapDone").textContent = doneMails;
+      document.getElementById("recapRisk").textContent =
+        adminMails >= 3 ? "Élevé" :
+        adminMails >= 1 ? "Moyen" :
+        "Faible";
+
+      document.getElementById("smartFocusText").textContent = buildSmartFocusText();
+      renderPriorityTasks();
+    }
+
+    function buildSmartFocusText() {
+      const priorities = getTopPriorities(3);
+      if (!priorities.length) return "Aucune priorité urgente actuellement.";
+      return "L’IA recommande : " + priorities.map(m => m.title).join(", ") + ".";
+    }
+
+    function getTopPriorities(limit = 3) {
+      const score = mail => {
+        let s = 0;
+        if (mail.done) s -= 1000;
+        if (mail.priority) s += 100;
+        if (mail.urgency === "urgent") s += 80;
+        if (mail.category === "clients") s += 40;
+        if (mail.category === "admin") s += 30;
+        if (mail.category === "money") s += 25;
+        s += Math.min(mail.value || 0, 50000) / 1000;
+        if (mail.reminder) s += 10;
+        return s;
+      };
+
+      return mails
+        .filter(m => !m.done)
+        .sort((a, b) => score(b) - score(a))
+        .slice(0, limit);
+    }
+
+    function renderPriorityTasks() {
+      const list = document.getElementById("priorityTasks");
+      const priorities = getTopPriorities(3);
+
+      list.innerHTML = priorities.map((mail, index) => `
+        <div class="task-card">
+          <h4>${index + 1}. ${mail.title}</h4>
+          <div class="muted small">${mail.analysis}</div>
+          <div class="task-meta">
+            ${mail.value ? `<span class="tag orange">${euro(mail.value)}</span>` : ""}
+            <span class="tag ${mail.urgency === "urgent" ? "red" : mail.category === "admin" ? "blue" : "gray"}">${mail.deadline}</span>
+          </div>
+          <button class="btn ${index === 0 ? "btn-primary" : ""}" data-open-priority="${mail.id}">${index === 0 ? "Traiter" : "Ouvrir"}</button>
+        </div>
+      `).join("");
+
+      document.querySelectorAll("[data-open-priority]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedMailId = Number(btn.dataset.openPriority);
+          renderMailList();
+          renderDetail();
+          showToast("Mail prioritaire ouvert.");
+        });
+      });
+    }
+
+    function applyFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll(".nav-item").forEach(item => {
+        item.classList.toggle("active", item.dataset.filter === filter);
+      });
+
+      const visible = getVisibleMails();
+      if (!visible.find(m => m.id === selectedMailId) && visible.length) {
+        selectedMailId = visible[0].id;
+      }
+
+      renderMailList();
+      renderDetail();
+      updateStats();
+    }
+
+    document.querySelectorAll(".nav-item").forEach(item => {
+      item.addEventListener("click", () => applyFilter(item.dataset.filter));
+    });
+
+    searchInput.addEventListener("input", e => {
+      currentSearch = e.target.value.trim();
+      const visible = getVisibleMails();
+      if (!visible.find(m => m.id === selectedMailId) && visible.length) {
+        selectedMailId = visible[0].id;
+      }
+      renderMailList();
+      renderDetail();
+      updateStats();
+    });
+
+    document.getElementById("markDoneBtn").addEventListener("click", () => {
+      const mail = mails.find(m => m.id === selectedMailId);
+      if (!mail) return;
+      mail.done = !mail.done;
+      showToast(mail.done ? "Mail marqué comme traité." : "Mail retiré des terminés.");
+      renderMailList();
+      renderDetail();
+      updateStats();
+    });
+
+    document.getElementById("remindLaterBtn").addEventListener("click", () => {
+      const mail = mails.find(m => m.id === selectedMailId);
+      if (!mail) return;
+      mail.reminder = !mail.reminder;
+      showToast(mail.reminder ? "Rappel activé pour ce mail." : "Rappel supprimé.");
+      renderMailList();
+      renderDetail();
+      updateStats();
+    });
+
+    document.getElementById("generateReplyBtn").addEventListener("click", () => {
+      document.getElementById("replyBox").classList.add("show");
+      showToast("Brouillon IA généré.");
+    });
+
+    document.getElementById("draftBtn").addEventListener("click", () => {
+      document.getElementById("replyBox").classList.add("show");
+      showToast("Brouillon IA affiché.");
+    });
+
+    document.getElementById("closeDraftBtn").addEventListener("click", () => {
+      document.getElementById("replyBox").classList.remove("show");
+    });
+
+    document.getElementById("sendDraftBtn").addEventListener("click", () => {
+      showToast("Brouillon envoyé (simulation).");
+      document.getElementById("replyBox").classList.remove("show");
+    });
+
+    document.getElementById("approveBtn").addEventListener("click", () => {
+      showToast("Action approuvée (simulation).");
+    });
+
+    document.getElementById("askInfoBtn").addEventListener("click", () => {
+      showToast("Demande d’informations envoyée (simulation).");
+    });
+
+    document.getElementById("exportSummaryBtn").addEventListener("click", () => {
+      const summary = [
+        "=== TRIAGE — RÉCAP INBOX ===",
+        `Mails totaux : ${mails.length}`,
+        `Prioritaires : ${mails.filter(m => m.priority && !m.done).length}`,
+        `Urgents : ${mails.filter(m => m.urgency === "urgent" && !m.done).length}`,
+        `Clients : ${mails.filter(m => m.category === "clients" && !m.done).length}`,
+        `Administration : ${mails.filter(m => m.category === "admin" && !m.done).length}`,
+        `Argent en jeu : ${euro(mails.filter(m => !m.done).reduce((s, m) => s + (m.value || 0), 0))}`
+      ].join("\n");
+
+      const blob = new Blob([summary], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "triage-recap.txt";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Récap exporté.");
+    });
+
+    document.getElementById("showPrioritiesBtn").addEventListener("click", () => {
+      const priorities = getTopPriorities(3);
+      if (!priorities.length) {
+        showToast("Aucune priorité pour le moment.");
+        return;
+      }
+      selectedMailId = priorities[0].id;
+      renderMailList();
+      renderDetail();
+      showToast("Top 3 priorités actualisées.");
+    });
+
+    function init() {
+      renderMailList();
+      renderDetail();
+      updateStats();
+    }
+
+    init();
+  </script>
+</body>
+</html>
